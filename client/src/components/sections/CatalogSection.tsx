@@ -150,8 +150,10 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({ initialBands }) 
 
       // 4. Budget range
       const minBudget = Number(band.budgetMin || 0)
-      if (filters.budgetRange === '100kto1m') {
-        if (!minBudget || minBudget < 100000 || minBudget > 1000000) return false
+      if (filters.budgetRange === '100kto500k') {
+        if (!minBudget || minBudget < 100000 || minBudget > 500000) return false
+      } else if (filters.budgetRange === '500kto1m') {
+        if (!minBudget || minBudget < 500000 || minBudget > 1000000) return false
       } else if (filters.budgetRange === 'under3m') {
         if (minBudget && minBudget >= 3000000) return false
       } else if (filters.budgetRange === '3to6m') {
