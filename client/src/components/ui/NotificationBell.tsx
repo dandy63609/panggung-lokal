@@ -105,7 +105,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ currentUser 
     try {
       const res = await fetch('/api/notifications', {
         headers: authClient.getAuthHeaders(),
+        cache: 'no-store',
       })
+      if (res.status === 401) {
+        authClient.clearSession()
+        return
+      }
       if (!res.ok) return
       const json = await res.json()
       if (json.success && json.data) {

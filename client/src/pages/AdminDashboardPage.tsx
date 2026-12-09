@@ -160,10 +160,20 @@ export const AdminDashboardPage: React.FC = () => {
     setTimeout(() => setToastMessage(null), 3500)
   }, [])
 
+  const handleUnauthorized = useCallback(() => {
+    authClient.clearSession()
+    setCurrentUser(null)
+    showToast('Sesi administrator telah berakhir. Silakan masuk kembali.', 'error')
+  }, [showToast])
+
   const loadCampuses = useCallback(async () => {
     try {
       const headers = authClient.getAuthHeaders()
-      const res = await fetch('/api/admin/campuses', { headers })
+      const res = await fetch('/api/admin/campuses', { headers, cache: 'no-store' })
+      if (res.status === 401) {
+        handleUnauthorized()
+        return
+      }
       if (res.ok) {
         const json = await res.json()
         if (json.success && json.data) {
@@ -172,9 +182,9 @@ export const AdminDashboardPage: React.FC = () => {
         }
       }
     } catch {
-      // keep fallback
+      // keep existing state on transient network error
     }
-  }, [])
+  }, [handleUnauthorized])
 
   const handleAddCampus = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -260,7 +270,12 @@ export const AdminDashboardPage: React.FC = () => {
     try {
       const res = await fetch('/api/admin/settings', {
         headers: authClient.getAuthHeaders(),
+        cache: 'no-store',
       })
+      if (res.status === 401) {
+        handleUnauthorized()
+        return
+      }
       if (res.ok) {
         const json = await res.json()
         if (json.success && json.data) {
@@ -271,7 +286,7 @@ export const AdminDashboardPage: React.FC = () => {
     } catch {
       // ignore
     }
-  }, [])
+  }, [handleUnauthorized])
 
   const handleToggleCampusAffiliation = async () => {
     try {
@@ -302,17 +317,24 @@ export const AdminDashboardPage: React.FC = () => {
       setLoadingBands(true)
       const res = await fetch('/api/admin/bands', {
         headers: authClient.getAuthHeaders(),
+        cache: 'no-store',
       })
+      if (res.status === 401) {
+        handleUnauthorized()
+        return
+      }
       const json = await res.json()
-      if (json.success && Array.isArray(json.data)) {
+      if (res.ok && json.success && Array.isArray(json.data)) {
         setAdminBands(json.data)
+      } else {
+        showToast(json?.message || 'Gagal memuat daftar musisi dari database.', 'error')
       }
     } catch {
-      // ignore
+      showToast('Kendala jaringan saat memuat daftar musisi.', 'error')
     } finally {
       setLoadingBands(false)
     }
-  }, [])
+  }, [handleUnauthorized, showToast])
 
   const handleSaveBand = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -371,32 +393,37 @@ export const AdminDashboardPage: React.FC = () => {
     async (notifySuccess: boolean) => {
       try {
         const headers = authClient.getAuthHeaders()
-        const res = await fetch('/api/admin/metrics', { headers })
-        if (res.ok) {
-          const json = await res.json()
-          if (json.success && json.data) {
-            if (json.data.summary) setSummary(json.data.summary)
-            if (Array.isArray(json.data.recentUsers)) {
-              setUsers(json.data.recentUsers)
-            }
-            if (json.data.pendingReports) {
-              setReports(json.data.pendingReports)
-            }
-            if (notifySuccess) {
-              showToast('Metrik platform berhasil disinkronkan', 'success')
-            }
+        const res = await fetch('/api/admin/metrics', { headers, cache: 'no-store' })
+        if (res.status === 401) {
+          handleUnauthorized()
+          return
+        }
+        const json = await res.json().catch(() => null)
+        if (!res.ok || !json?.success) {
+          showToast(json?.message || `Gagal memuat data database admin (HTTP ${res.status}).`, 'error')
+          return
+        }
+        if (json.data) {
+          if (json.data.summary) setSummary(json.data.summary)
+          if (Array.isArray(json.data.recentUsers)) {
+            setUsers(json.data.recentUsers)
+          }
+          if (json.data.pendingReports) {
+            setReports(json.data.pendingReports)
+          }
+          if (notifySuccess) {
+            showToast('Metrik platform berhasil disinkronkan', 'success')
           }
         }
-        await loadCampuses()
-        await loadAdminSettings()
+        await Promise.all([loadCampuses(), loadAdminSettings()])
       } catch {
-        // Keep solid fallback data
+        showToast('Gagal terhubung ke server untuk memuat data terbaru.', 'error')
       } finally {
         setRefreshing(false)
         setLoading(false)
       }
     },
-    [showToast, loadCampuses, loadAdminSettings]
+    [showToast, handleUnauthorized, loadCampuses, loadAdminSettings]
   )
 
   // Manual refresh button handler
@@ -415,29 +442,7 @@ export const AdminDashboardPage: React.FC = () => {
         }
         return
       }
-      try {
-        const headers = authClient.getAuthHeaders()
-        const res = await fetch('/api/admin/metrics', { headers })
-        if (res.ok && !cancelled) {
-          const json = await res.json()
-          if (json.success && json.data && !cancelled) {
-            if (json.data.summary) setSummary(json.data.summary)
-            if (Array.isArray(json.data.recentUsers)) {
-              setUsers(json.data.recentUsers)
-            }
-            if (json.data.pendingReports) {
-              setReports(json.data.pendingReports)
-            }
-            await loadAdminSettings()
-          }
-        }
-      } catch {
-        // Keep empty state cleanly on network error
-      } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
-      }
+      await loadAdminMetrics(false)
     }
     initMetrics()
     const onAuth = () => {
@@ -487,7 +492,12 @@ export const AdminDashboardPage: React.FC = () => {
         headers,
         body: JSON.stringify({ isActive: !currentStatus }),
       })
-      if (res.ok) {
+      if (res.status === 401) {
+        handleUnauthorized()
+        return
+      }
+      const json = await res.json().catch(() => null)
+      if (res.ok && json?.success) {
         setUsers((prev) =>
           prev.map((u) => (u.id === userId ? { ...u, is_active: !currentStatus } : u))
         )
@@ -498,17 +508,10 @@ export const AdminDashboardPage: React.FC = () => {
           'success'
         )
       } else {
-        // Optimistic toggle for demo
-        setUsers((prev) =>
-          prev.map((u) => (u.id === userId ? { ...u, is_active: !currentStatus } : u))
-        )
-        showToast(`Status akun #${userId} diperbarui.`, 'success')
+        showToast(json?.message || `Gagal memperbarui status akun #${userId}.`, 'error')
       }
     } catch {
-      setUsers((prev) =>
-        prev.map((u) => (u.id === userId ? { ...u, is_active: !currentStatus } : u))
-      )
-      showToast(`Status akun #${userId} diperbarui.`, 'success')
+      showToast('Gagal menghubungi server untuk memperbarui status akun.', 'error')
     }
   }
 
@@ -536,6 +539,11 @@ export const AdminDashboardPage: React.FC = () => {
         method: 'DELETE',
         headers: authClient.getAuthHeaders(),
       })
+      if (res.status === 401) {
+        setDeleteTarget(null)
+        handleUnauthorized()
+        return
+      }
       const json = await res.json().catch(() => null)
       if (!res.ok || !json?.success) {
         setDeleteError(
@@ -558,7 +566,7 @@ export const AdminDashboardPage: React.FC = () => {
   const handleResolveReport = async (reportId: number) => {
     try {
       const headers = authClient.getAuthHeaders()
-      await fetch(`/api/admin/reports/${reportId}`, {
+      const res = await fetch(`/api/admin/reports/${reportId}`, {
         method: 'PUT',
         headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -566,11 +574,20 @@ export const AdminDashboardPage: React.FC = () => {
           adminNotes: 'Telah ditinjau dan diselesaikan oleh Super Admin Reffband.',
         }),
       })
+      if (res.status === 401) {
+        handleUnauthorized()
+        return
+      }
+      const json = await res.json().catch(() => null)
+      if (!res.ok || !json?.success) {
+        showToast(json?.message || `Gagal menyelesaikan tiket moderasi #${reportId}.`, 'error')
+        return
+      }
+      setReports((prev) => prev.filter((r) => r.id !== reportId))
+      showToast(`Tiket moderasi #${reportId} telah diselesaikan.`, 'success')
     } catch {
-      // optimistic update
+      showToast('Gagal menghubungi server untuk menyelesaikan laporan.', 'error')
     }
-    setReports((prev) => prev.filter((r) => r.id !== reportId))
-    showToast(`Tiket moderasi #${reportId} telah diselesaikan.`, 'success')
   }
 
   // Filtered Users List
@@ -606,6 +623,12 @@ export const AdminDashboardPage: React.FC = () => {
   if (!isAdmin) {
     return (
       <div className="w-full bg-[#000000] text-white min-h-screen flex items-center justify-center p-6">
+        {toastMessage && (
+          <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-xl font-mono text-xs shadow-2xl transition-all border bg-[#121212] border-[#E01E37] text-white">
+            <span className="w-2 h-2 rounded-full bg-[#E01E37] animate-ping" />
+            <span>{toastMessage.text}</span>
+          </div>
+        )}
         <div className="max-w-md w-full bg-[#121212] border border-[#262626] rounded-2xl p-8 text-center space-y-5 shadow-2xl">
           <div className="w-14 h-14 rounded-full bg-[#E01E37]/15 border border-[#E01E37]/40 text-[#E01E37] mx-auto flex items-center justify-center">
             <Lock className="w-6 h-6" aria-hidden="true" />

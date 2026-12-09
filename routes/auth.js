@@ -448,7 +448,7 @@ router.post('/forgot-password', authLimiter, async (req, res) => {
       // Security best practice: don't reveal if email exists
       return res.json({
         success: true,
-        message: 'Jika email terdaftar, instruksi reset password telah dikirim.'
+        message: 'Jika email terdaftar, instruksi reset password telah dikirim. Periksa kotak masuk atau folder spam.'
       });
     }
 
@@ -500,7 +500,7 @@ router.post('/forgot-password', authLimiter, async (req, res) => {
 
     return res.json({
       success: true,
-      message: 'Instruksi reset password telah dikirim ke email Anda. Periksa kotak masuk atau folder spam.',
+      message: 'Jika email terdaftar, instruksi reset password telah dikirim. Periksa kotak masuk atau folder spam.',
       ...(!isProd && { resetToken: token })
     });
   } catch (error) {

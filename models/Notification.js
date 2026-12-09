@@ -337,7 +337,7 @@ class Notification {
       // Recent band inquiries made by this EO
       try {
         const eoConnRes = await db.query(
-          `SELECT c.id, c.band_profile_id, c.event_name, c.status, c.created_at, bp.band_name, bp.slug
+          `SELECT c.id, c.band_profile_id, c.event_name, c.status, c.created_at, bp.band_name
            FROM connections c
            JOIN band_profiles bp ON bp.id = c.band_profile_id
            WHERE c.organizer_user_id = $1
@@ -353,7 +353,7 @@ class Notification {
             type: 'booking_inquiry',
             title: `Inquiry ke ${row.band_name}`,
             message: `Kontak WhatsApp manajemen ${row.band_name} telah dibuka${eventPart}.`,
-            link: `/band/${row.slug || row.band_profile_id}`,
+            link: `/band/${row.band_profile_id}`,
             badge: 'INQUIRY TERKIRIM',
             isRead: readKeys.has(key),
             createdAt: row.created_at,
@@ -366,7 +366,7 @@ class Notification {
       // Pending reports for Admin
       try {
         const repRes = await db.query(
-          `SELECT id, category, description, status, created_at
+          `SELECT id, reported_entity_type, reason, status, created_at
            FROM reports
            WHERE status IS NULL OR status IN ('pending', 'open', 'new')
            ORDER BY created_at DESC
@@ -377,8 +377,8 @@ class Notification {
           pushItem({
             id: key,
             type: 'system',
-            title: `Laporan Baru · ${row.category || 'Pengaduan'}`,
-            message: String(row.description || 'Ada pengaduan pengguna yang menunggu tindak lanjut admin.').slice(0, 120),
+            title: `Laporan Baru · ${row.reported_entity_type || 'Pengaduan'}`,
+            message: String(row.reason || 'Ada pengaduan pengguna yang menunggu tindak lanjut admin.').slice(0, 120),
             link: '/admin',
             badge: 'PERLU TINJAU',
             isRead: readKeys.has(key),
