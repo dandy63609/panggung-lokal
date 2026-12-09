@@ -55,6 +55,14 @@ app.use(cors({
   credentials: true
 }));
 
+// Disable caching on API responses so authenticated/admin views always read fresh DB state
+app.use('/api/', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
+
 // Rate limiting middleware for all API routes
 app.use('/api/', apiLimiter);
 
@@ -90,6 +98,11 @@ const spaRoutes = [
   '/account',
   '/admin',
   '/dashboard-admin',
+  '/kebijakan-privasi',
+  '/privacy-policy',
+  '/syarat-ketentuan',
+  '/terms-of-service',
+  '/terms',
 ];
 
 const sendSpaIndex = (res) => {

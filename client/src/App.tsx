@@ -12,6 +12,8 @@ import { RegisterPage } from './pages/RegisterPage'
 import { BandDashboardPage } from './pages/BandDashboardPage'
 import { AdminDashboardPage } from './pages/AdminDashboardPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage'
+import { TermsOfServicePage } from './pages/TermsOfServicePage'
 import { authClient } from './lib/auth'
 import type { PlatformStats } from './types'
 
@@ -123,6 +125,11 @@ export default function App() {
               <Route path="/forgot-password.html" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password.html" element={<ForgotPasswordPage />} />
+              <Route path="/kebijakan-privasi" element={<PrivacyPolicyPage />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+              <Route path="/syarat-ketentuan" element={<TermsOfServicePage />} />
+              <Route path="/terms-of-service" element={<TermsOfServicePage />} />
+              <Route path="/terms" element={<TermsOfServicePage />} />
               <Route
                 path="/dashboard-band"
                 element={

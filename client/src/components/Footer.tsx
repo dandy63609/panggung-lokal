@@ -149,9 +149,14 @@ export const Footer: React.FC = () => {
           <div>
             © {CURRENT_YEAR} reffband. Seluruh hak cipta dilindungi.
           </div>
-          <div className="flex gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-6">
+            <Link to="/kebijakan-privasi" className="hover:text-white transition-colors">
+              Kebijakan Privasi
+            </Link>
+            <Link to="/syarat-ketentuan" className="hover:text-white transition-colors">
+              Syarat &amp; Ketentuan
+            </Link>
             <span>Standar Aksesibilitas WCAG AA</span>
-            <span>Versi Produksi 1.0.0</span>
           </div>
         </div>
       </div>

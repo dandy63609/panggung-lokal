@@ -503,7 +503,15 @@ export const RegisterPage: React.FC = () => {
           {/* Ethics / Terms Note */}
           <div className="pt-2">
             <p className="text-[11px] text-[#7A7A7A] font-sans leading-relaxed">
-              Dengan mendaftarkan akun, Anda menyetujui standar kurasi portofolio, verifikasi kontak, dan transparansi rider panggung Reffband.
+              Dengan mendaftarkan akun, Anda menyetujui{' '}
+              <Link to="/syarat-ketentuan" className="text-[#CCCCCC] hover:text-white underline underline-offset-2">
+                Syarat &amp; Ketentuan
+              </Link>{' '}
+              serta{' '}
+              <Link to="/kebijakan-privasi" className="text-[#CCCCCC] hover:text-white underline underline-offset-2">
+                Kebijakan Privasi
+              </Link>{' '}
+              Reffband, termasuk standar kurasi portofolio, verifikasi kontak, dan transparansi rider panggung.
             </p>
           </div>
 
